@@ -19,12 +19,13 @@ if [ ! -f /opt/etc/tachyon/tachyon.json ]; then
     /opt/bin/tachyon config_validate >/dev/null 2>&1 || true
 fi
 
-# Безопасные параметры для работы в изолированном контейнере MikroTik (без захвата единственного veth)
+# Безопасные параметры для работы в изолированном контейнере MikroTik (без захвата единственного veth и без LuCI-входа)
 if [ -f /opt/etc/tachyon/tachyon.json ]; then
-    jq '.settings.source_network_interfaces = [] | .settings.tun_auto_route = false | .settings.tun_kill_switch = false | .settings.proxy_mode = "tun"' \
+    jq '.settings.source_network_interfaces = [] | .settings.tun_auto_route = false | .settings.tun_kill_switch = false | .settings.proxy_mode = "tun" | .settings.panel_auth_enabled = false' \
         /opt/etc/tachyon/tachyon.json > /tmp/tachyon.json.tmp && \
         mv /tmp/tachyon.json.tmp /opt/etc/tachyon/tachyon.json
 fi
+
 
 # Страница редиректа с 80-го порта на порт панели 1680
 cat << EOF > /var/www/index.html
