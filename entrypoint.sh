@@ -52,12 +52,13 @@ fi
 # Запуск службы Tachyon 2.0
 /opt/etc/init.d/S99tachyon start
 
-# Ждём поднятия виртуального интерфейса tun0 и включаем перехват транзитного трафика
+# Ждём поднятия виртуального интерфейса tun0 при старте
 for i in 1 2 3 4 5 6 7 8 9 10; do
     ip link show tun0 >/dev/null 2>&1 && break
     sleep 1
 done
 
+# Настройка правил перехвата транзитного трафика в таблицу 100 (tun0)
 ip route replace default dev tun0 table 100 2>/dev/null || true
 ip rule del fwmark 1 lookup 100 2>/dev/null || true
 ip rule add fwmark 1 lookup 100 pref 50 2>/dev/null || true
@@ -73,6 +74,10 @@ iptables -t mangle -A PREROUTING -j MARK --set-mark 1 2>/dev/null || true
 RUNNING=1
 trap 'RUNNING=0; /opt/etc/init.d/S99tachyon stop 2>/dev/null; killall -TERM darkhttpd 2>/dev/null; exit 0' TERM INT
 
+# Фоновый контроль: если режим переключили в TUN без рестарта контейнера, маршрут в tun0 подхватится сам
 while [ "$RUNNING" -eq 1 ]; do
+    if ip link show tun0 >/dev/null 2>&1; then
+        ip route show table 100 | grep -q "dev tun0" || ip route replace default dev tun0 table 100 2>/dev/null || true
+    fi
     sleep 5
 done
